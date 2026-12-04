@@ -78,9 +78,14 @@ BgaPlayer::BgaPlayer(const Bga& bga, const Assets& assets, std::vector<std::stri
       resolved.rows = sprite->rows;
       for (const SpriteQuad& quad : sprite->quads) {
         const Texture* texture = assets.texture(bga.container, quad.texture);
-        if (texture == nullptr) missing.insert(scoped_key(bga.container, quad.texture));
-        resolved.quads.push_back({texture != nullptr ? *texture : Texture{}, quad.x, quad.y, quad.w,
-                                  quad.h, quad.u0, quad.v0, quad.u1, quad.v1});
+        // The game's sprite loader does not count a piece whose picture is not found: the
+        // next one takes its place. 099.dat's BB.SPR (Battle's background) lists Bb06.tga,
+        // but the disc has BB067.TGA, so it plays six frames, not six and a blank one.
+        if (texture == nullptr) {
+          missing.insert(scoped_key(bga.container, quad.texture));
+          continue;
+        }
+        resolved.quads.push_back({*texture, quad.x, quad.y, quad.w, quad.h, quad.u0, quad.v0, quad.u1, quad.v1});
       }
     } else {
       const Texture* texture = assets.texture(bga.container, layer.name);

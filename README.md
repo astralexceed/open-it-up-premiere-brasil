@@ -258,6 +258,7 @@ The panels also play on those screens: the lower corners turn the carousel and t
 
 All of these come from the original program; the port keeps them as they were.
 
+- **Battle's background has a misnamed frame.** `BB.SPR`, the animated background behind Battle, lists seven frames, but the disc names the last one `BB067.TGA` instead of `BB06.TGA`. The game skips a frame it cannot find, so the background loops through six.
 - **A Battle screen nobody sees.** The program has a whole other song screen for Battle: four random jackets, its own loading pictures (`MEZ` to `MCZ`, `C1`…) and an error message, `sel_music_init() - ErrMode`, for any other mode. No screen leads to it.
 - **A hidden show.** The program can play `84.DAT` with track 84 for about 30 seconds, or until START, and then go back to the title with everything reset. Nothing starts it, and track 84 is not on the disc.
 - **Empty Remix.** `STAGE.CFG` still has the Remix, Remix Double and Remix Crazy lists, empty, and the `MENU` list of Perfect Collection's mode bars, never shown. The program even stops reading `STAGE.CFG`'s sections one early, so `MENU` gets no songs at all. Battle plays Hard's list.
