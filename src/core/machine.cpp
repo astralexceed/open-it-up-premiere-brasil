@@ -245,7 +245,7 @@ void Machine::logo_play(Gl2D& gl) {
 void Machine::intro_start() {
   // The intro is a BGA, 01.dat, with AUDIO\001.AUD only with DEMO SOUND (as the SE).
   host_.stop_track();
-  // With credits, straight to the title (0x28453).
+  // With credits, straight to the title.
   if (coins_or_free() != 0) {
     state_ = kStateTitleLoad;
     return;
@@ -279,7 +279,7 @@ void Machine::title_load() {
   frame_count_ = 0;
   players_ = 0;
   stage_ = 0;
-  mods_[0] = mods_[1] = 0;  // 0x28503
+  mods_[0] = mods_[1] = 0;
   load_bga(screen_, "82");
   state_ = kStateTitle;
 }
@@ -314,7 +314,7 @@ void Machine::title_play(Gl2D& gl) {
     state_ = kStateChoice;
   }
   if (credits() != 0) {
-    // A player who joins restarts the attract loop's turns (0x287f8).
+    // A player who joins restarts the attract loop's turns.
     if ((players_ & 1) == 0 && (pressed_ & input::kCenter) != 0) {
       attract_turn_ = 0;
       spend_credit();
@@ -421,7 +421,7 @@ void Machine::draw_number(Gl2D& gl, int value, int x0, int x1) {
     const float u = static_cast<float>(digit % 10) * 0.0625f;
     const float v = static_cast<float>(digit / 10) * 0.0625f + 0.375f;
     const auto fx0 = static_cast<float>(x0), fx1 = static_cast<float>(x1);
-    gl.quad(ui_.font.id, {fx0, 0x29, u, v}, {fx0, 0x19, u, v + 0.0625f}, {fx1, 0x19, u + 0.0625f, v + 0.0625f},
+    gl.tile(ui_.font.id, ui_.font.width, ui_.font.height, {fx0, 0x29, u, v}, {fx0, 0x19, u, v + 0.0625f}, {fx1, 0x19, u + 0.0625f, v + 0.0625f},
             {fx1, 0x29, u + 0.0625f, v});
     value /= 10;
     x0 -= 0xc;

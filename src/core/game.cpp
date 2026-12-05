@@ -49,12 +49,13 @@ void draw_sp2(Gl2D& gl, const Sp2& sp2, int index) {
 }
 
 // A digit of 8 or 10 cells a row in a texture, bottom left at (x, y).
-void draw_digit(Gl2D& gl, TextureId texture, float x, float y, int digit, int per_row, float cell_u, float cell_v,
+void draw_digit(Gl2D& gl, const Texture& texture, float x, float y, int digit, int per_row, float cell_u, float cell_v,
                 float v_base, float w, float h) {
   const float u0 = static_cast<float>(digit % per_row) * cell_u;
   const float v0 = static_cast<float>(digit / per_row) * cell_v + v_base;
   const float u1 = u0 + cell_u, v1 = v0 + cell_v;
-  gl.quad(texture, {x, y + h, u0, v0}, {x, y, u0, v1}, {x + w, y, u1, v1}, {x + w, y + h, u1, v0});
+  gl.tile(texture.id, texture.width, texture.height, {x, y + h, u0, v0}, {x, y, u0, v1}, {x + w, y, u1, v1},
+          {x + w, y + h, u1, v0});
 }
 
 }  // namespace
@@ -190,7 +191,7 @@ void Machine::judge(std::uint32_t pressed) {
   }
   // SE: the position comes from the song's time as the last frame set it, the same for
   // both ticks of a frame; only the bpm segment follows the clock.
-  // In the x87's extended precision (double here): time x bpm / 240 (0x23f1a; The
+  // In the x87's extended precision (double here): time x bpm / 240 (The
   // Collection multiplies by 1/240).
   int p = static_cast<int>(static_cast<double>(song_time_ - c.start[segment_] * 240 / 100) * c.bpm[segment_] / 240.0);
   if (!demo) p -= 13;
@@ -254,7 +255,7 @@ void Machine::judge(std::uint32_t pressed) {
         if ((lit & kColumnBits[col] << (k * input::kPlayer2Shift)) != 0) press_count_[k * 5 + col] = 0;
       }
     }
-    // P1's pad steps in DOUBLE or when P1 plays (0x241cd).
+    // P1's pad steps in DOUBLE or when P1 plays.
     if (last_scored_[0] < target[0] && (both_halves || (players_ & 1) != 0)) step(0, target[0], verdict[0]);
   }
   if (both_halves) {
@@ -279,7 +280,7 @@ void Machine::judge(std::uint32_t pressed) {
       if (p_[1].effect_timer > 0) --p_[1].effect_timer;
     }
   } else {
-    // P2's pad steps only when P2 plays (0x244b9).
+    // P2's pad steps only when P2 plays.
     if (!demo && last_scored_[1] < target[1] && (players_ & 2) != 0) step(1, target[1], verdict[1]);
     for (int k = 0; k < 2; ++k) {
       if (last_scored_[k] >= target[k]) continue;
@@ -305,7 +306,7 @@ void Machine::judge(std::uint32_t pressed) {
       if (p_[1].effect_timer > 0) --p_[1].effect_timer;
     }
   }
-  // The items end with their rows, in the mode 0x40 only (0x24712): RANDOM speed is never
+  // The items end with their rows, in the mode 0x40 only: RANDOM speed is never
   // cleared, it keeps its last speed until it draws a new one.
   if ((players_ & 0x40) != 0) {
     if (p_[0].effect_timer == 0) item_[0] = 0;
@@ -320,7 +321,7 @@ void Machine::score(int player, char judgment) {
   if ((mods_[player] & 0x200) != 0 && p.effect_timer == 0) {
     // RANDOM speed: 2 or 4 (or the same) for 4 to 7 beats... times 4 rows a beat.
     // A third draw (r % 3 == 2) keeps the speed it had. In DOUBLE P1's draw is both
-    // halves' (0x23263).
+    // halves'.
     const bool both = player == 0 && (players_ & 0x20) != 0;
     const int r = random_.next();
     if (r % 3 == 0) {
@@ -451,7 +452,7 @@ void Machine::score(int player, char judgment) {
 
 void Machine::game_play(Gl2D& gl) {
   // TEST goes to the service menu from any phase; CLEAR (phase 6) leaves the
-  // song for state 0. CLEAR is tested after TEST, so with both it wins (0x24dd2).
+  // song for state 0. CLEAR is tested after TEST, so with both it wins.
   if ((pressed_ & input::kClear) != 0) {
     game_quit();
     return;
@@ -740,7 +741,7 @@ void Machine::draw_player(Gl2D& gl, int player) {
       const int y = static_cast<int>(static_cast<double>(position_) * speed / 240.0 - static_cast<double>(row * 0x3c / fpb) * speed);
       if ((bits & 0x10) != 0) {
         // VANISH: gone within 90 pixels of the receptors, fading in from 330. Perfect
-        // Collection divides (0x22774, 0x227cc, 0x2281a); The Collection multiplies.
+        // Collection divides; The Collection multiplies.
         float a = 1.0f;
         if (y > -0x5a) a = 0.0f;
         else if (y > -0x14a) a = (static_cast<float>(y) + 90.0f) / -240.0f;
@@ -789,7 +790,7 @@ void Machine::draw_judgment(Gl2D& gl, int slot) {
     // Three digits of event.tga.
     gl.translate(10, 0);
     for (int i = 0; i < 3; ++i) {
-      draw_digit(gl, ui_.event.id, 0, 0, value % 10, 8, 0.125f, 0.1875f, 0.375f, 32, 48);
+      draw_digit(gl, ui_.event, 0, 0, value % 10, 8, 0.125f, 0.1875f, 0.375f, 32, 48);
       value /= 10;
       gl.translate(-26, 0);
     }
@@ -806,7 +807,7 @@ void Machine::draw_judgment(Gl2D& gl, int slot) {
 void Machine::draw_score(Gl2D& gl, int value) {
   // Seven digits of font.tga.
   for (int i = 0; i < 7; ++i) {
-    draw_digit(gl, ui_.font.id, 0, 0, value % 10, 8, 0.125f, 0.15234375f, 0.53125f, 32, 39);
+    draw_digit(gl, ui_.font, 0, 0, value % 10, 8, 0.125f, 0.15234375f, 0.53125f, 32, 39);
     value /= 10;
     gl.translate(-24, 0);
   }
@@ -850,15 +851,16 @@ void Machine::draw_life(Gl2D& gl, int player) {
   gl.color(1, 1, 1, lit);
   // The bar is drawn on odd frames only, from the texture of piece 37.
   if ((steady_hud_ || game_frame_ % 2 != 0) && kPieceLifeBar < static_cast<int>(ui_.arrow542.pieces.size())) {
-    const TextureId bar = ui_.arrow542.pieces[kPieceLifeBar].texture.id;
+    const Texture& texture = ui_.arrow542.pieces[kPieceLifeBar].texture;
+    const TextureId bar = texture.id;
     if (player == 0) {
       const auto x = static_cast<float>(k);
-      gl.quad(bar, {x, 32, u, 0.125f}, {x, 0, u, 0.25f}, {256, 0, 1, 0.25f}, {256, 32, 1, 0.125f});
+      gl.tile(bar, texture.width, texture.height, {x, 32, u, 0.125f}, {x, 0, u, 0.25f}, {256, 0, 1, 0.25f}, {256, 32, 1, 0.125f});
     } else {
       // P2 grows the other way, from x = n + 2 to -1 (its texture coordinates are still
       // to be read; these mirror P1's).
       const auto x = static_cast<float>(n + 2);
-      gl.quad(bar, {x, 32, u, 0.125f}, {x, 0, u, 0.25f}, {-1, 0, 1, 0.25f}, {-1, 32, 1, 0.125f});
+      gl.tile(bar, texture.width, texture.height, {x, 32, u, 0.125f}, {x, 0, u, 0.25f}, {-1, 0, 1, 0.25f}, {-1, 32, 1, 0.125f});
     }
   }
   gl.color(1, 1, 1, 1);
@@ -878,7 +880,7 @@ void Machine::results_play(Gl2D& gl) {
     return;
   }
   // The last 20 frames before 400 fade out: a = (400 - frame) * 0.05.
-  // Perfect Collection divides by 20 (0x25819); The Collection multiplies by 0.05.
+  // Perfect Collection divides by 20; The Collection multiplies by 0.05.
   const float fade = game_frame_ > 0x17c ? static_cast<float>(0x190 - game_frame_) / 20.0f : 1.0f;
   bga_color(1, fade);
   const int t = game_frame_ % 0x1e0;
@@ -892,7 +894,7 @@ void Machine::results_play(Gl2D& gl) {
     const auto number = [&](int value, int x, int y, int digits) {
       // event.tga, 10 cells a row, 24x40, every -22.
       for (int i = 0; i < digits; ++i) {
-        draw_digit(gl, ui_.event.id, static_cast<float>(x), static_cast<float>(y), value % 10, 10, 0.09375f, 0.15625f,
+        draw_digit(gl, ui_.event, static_cast<float>(x), static_cast<float>(y), value % 10, 10, 0.09375f, 0.15625f,
                    0.75f, 24, 40);
         value /= 10;
         x -= 0x16;
